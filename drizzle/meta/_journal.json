@@ -1,0 +1,27 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1786546026785,
+      "tag": "0000_bizarre_mister_sinister",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1786546370283,
+      "tag": "0001_curious_landau",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1786548825417,
+      "tag": "0002_hot_franklin_storm",
+      "breakpoints": true
+    }
+  ]
+}
