@@ -16,6 +16,14 @@ import {
 } from "../drizzle/schema.ts";
 import { getMissionBlueprint } from "../shared/game.ts";
 import { ENV } from "./_core/env";
+import {
+  buildDailyJourneyMetricsQuery,
+  buildDistinctActivityDatesQuery,
+  buildJourneyCountQuery,
+  decodeDailyJourneyMetrics,
+  decodeJourneyCount,
+  type DailyJourneyMetrics,
+} from "./journey-stat-queries.ts";
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
@@ -137,6 +145,29 @@ export async function getUserActivityDates(userId: number): Promise<string[]> {
     .select({ activityDate: journeys.activityDate })
     .from(journeys)
     .where(eq(journeys.userId, userId));
+  return rows.map(row => row.activityDate);
+}
+
+/** Dedicated aggregate readers preserve the full retrieval helpers used by history/maps. */
+export async function getJourneyCountForAchievements(userId: number): Promise<number> {
+  const db = await getDb();
+  if (!db) return 0;
+  const [row] = await buildJourneyCountQuery(db, userId);
+  return decodeJourneyCount(row?.value);
+}
+
+export async function getDailyJourneyMetrics(userId: number, activityDate: string): Promise<DailyJourneyMetrics> {
+  const db = await getDb();
+  if (!db) return { distanceMeters: 0, maxSpeedKmhX100: 0 };
+  const [row] = await buildDailyJourneyMetricsQuery(db, userId, activityDate);
+  if (!row) throw new Error("Daily journey metrics query returned no aggregate row");
+  return decodeDailyJourneyMetrics(row);
+}
+
+export async function getDistinctUserActivityDates(userId: number): Promise<string[]> {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await buildDistinctActivityDatesQuery(db, userId);
   return rows.map(row => row.activityDate);
 }
 

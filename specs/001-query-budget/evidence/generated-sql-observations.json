@@ -1,0 +1,210 @@
+{
+  "sqlite": "3.55.0",
+  "checks": 54,
+  "cases": [
+    {
+      "case": "empty",
+      "checks": {
+        "date_set": true,
+        "streak": true,
+        "cap": true,
+        "distance": true,
+        "speed": true,
+        "distance_percent": true,
+        "speed_percent": true,
+        "first_achievement": true,
+        "tenant": true
+      },
+      "old_rows": [
+        0,
+        0,
+        0
+      ],
+      "new_rows": [
+        0,
+        1,
+        1
+      ],
+      "old_bytes": [
+        2,
+        2,
+        2
+      ],
+      "new_bytes": [
+        2,
+        7,
+        5
+      ]
+    },
+    {
+      "case": "one_zero",
+      "checks": {
+        "date_set": true,
+        "streak": true,
+        "cap": true,
+        "distance": true,
+        "speed": true,
+        "distance_percent": true,
+        "speed_percent": true,
+        "first_achievement": true,
+        "tenant": true
+      },
+      "old_rows": [
+        1,
+        1,
+        1
+      ],
+      "new_rows": [
+        1,
+        1,
+        1
+      ],
+      "old_bytes": [
+        16,
+        447,
+        447
+      ],
+      "new_bytes": [
+        16,
+        7,
+        5
+      ]
+    },
+    {
+      "case": "missing_day",
+      "checks": {
+        "date_set": true,
+        "streak": true,
+        "cap": true,
+        "distance": true,
+        "speed": true,
+        "distance_percent": true,
+        "speed_percent": true,
+        "first_achievement": true,
+        "tenant": true
+      },
+      "old_rows": [
+        200,
+        0,
+        200
+      ],
+      "new_rows": [
+        10,
+        1,
+        1
+      ],
+      "old_bytes": [
+        3001,
+        2,
+        131387
+      ],
+      "new_bytes": [
+        151,
+        7,
+        7
+      ]
+    },
+    {
+      "case": "small_200",
+      "checks": {
+        "date_set": true,
+        "streak": true,
+        "cap": true,
+        "distance": true,
+        "speed": true,
+        "distance_percent": true,
+        "speed_percent": true,
+        "first_achievement": true,
+        "tenant": true
+      },
+      "old_rows": [
+        200,
+        20,
+        200
+      ],
+      "new_rows": [
+        10,
+        1,
+        1
+      ],
+      "old_bytes": [
+        3001,
+        121070,
+        1211687
+      ],
+      "new_bytes": [
+        151,
+        14,
+        7
+      ]
+    },
+    {
+      "case": "gap_1000",
+      "checks": {
+        "date_set": true,
+        "streak": true,
+        "cap": true,
+        "distance": true,
+        "speed": true,
+        "distance_percent": true,
+        "speed_percent": true,
+        "first_achievement": true,
+        "tenant": true
+      },
+      "old_rows": [
+        1000,
+        20,
+        1000
+      ],
+      "new_rows": [
+        50,
+        1,
+        1
+      ],
+      "old_bytes": [
+        15001,
+        121070,
+        6060641
+      ],
+      "new_bytes": [
+        751,
+        14,
+        8
+      ]
+    },
+    {
+      "case": "limit_5200",
+      "checks": {
+        "date_set": true,
+        "streak": true,
+        "cap": true,
+        "distance": true,
+        "speed": true,
+        "distance_percent": true,
+        "speed_percent": true,
+        "first_achievement": true,
+        "tenant": true
+      },
+      "old_rows": [
+        5200,
+        20,
+        5000
+      ],
+      "new_rows": [
+        260,
+        1,
+        1
+      ],
+      "old_bytes": [
+        78001,
+        121070,
+        30326971
+      ],
+      "new_bytes": [
+        3901,
+        14,
+        8
+      ]
+    }
+  ]
+}

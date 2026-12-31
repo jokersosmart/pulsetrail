@@ -14,6 +14,9 @@ const dbMocks = vi.hoisted(() => ({
   getUnlockedAchievements: vi.fn(),
   getUserActivityDates: vi.fn(),
   getUserJourneysForDate: vi.fn(),
+  getJourneyCountForAchievements: vi.fn(),
+  getDailyJourneyMetrics: vi.fn(),
+  getDistinctUserActivityDates: vi.fn(),
   saveAchievements: vi.fn(),
   updatePlayerProfile: vi.fn(),
 }));

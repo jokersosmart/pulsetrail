@@ -1,0 +1,22 @@
+[
+  {
+    "sql": "select distinct `activityDate` from `journeys` where `journeys`.`userId` = ?",
+    "params": [
+      1
+    ]
+  },
+  {
+    "sql": "select coalesce(sum(`distanceMeters`), 0), coalesce(max(`maxSpeedKmhX100`), 0) from `journeys` where (`journeys`.`userId` = ? and `journeys`.`activityDate` = ?)",
+    "params": [
+      1,
+      "2026-01-02"
+    ]
+  },
+  {
+    "sql": "select count(*) from (select `id` from `journeys` where `journeys`.`userId` = ? limit ?) `achievement_journeys`",
+    "params": [
+      1,
+      5000
+    ]
+  }
+]

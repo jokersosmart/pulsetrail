@@ -11,12 +11,14 @@ import {
   getPrivacyMasks,
   getRecentJourneys,
   getUnlockedAchievements,
-  getUserActivityDates,
-  getUserJourneysForDate,
+  getDistinctUserActivityDates,
+  getDailyJourneyMetrics,
+  getJourneyCountForAchievements,
   saveAchievements,
   updatePlayerProfile,
 } from "../db.ts";
 import { makeRequest, RoadsResult } from "../_core/map";
+import type { DailyJourneyMetrics } from "../journey-stat-queries.ts";
 import { protectedProcedure, router } from "../_core/trpc";
 import {
   findNewAchievementKeys,
@@ -63,12 +65,9 @@ function serializePrivacyMask(mask: { id: number; label: string; centerLatE7: nu
 
 function getDayProgress(
   mission: { kind: "distance" | "speed"; targetValue: number },
-  journeys: Array<{ distanceMeters: number; maxSpeedKmhX100: number }>,
+  metrics: DailyJourneyMetrics,
 ) {
-  const value =
-    mission.kind === "distance"
-      ? journeys.reduce((sum, journey) => sum + journey.distanceMeters, 0)
-      : Math.max(0, ...journeys.map(journey => journey.maxSpeedKmhX100));
+  const value = mission.kind === "distance" ? metrics.distanceMeters : metrics.maxSpeedKmhX100;
   return { value, percent: Math.min(100, Math.round((value / mission.targetValue) * 100)) };
 }
 
@@ -76,11 +75,11 @@ export const trackerRouter = router({
   dashboard: protectedProcedure.input(z.object({ activityDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })).query(async ({ ctx, input }) => {
     const profile = await getOrCreatePlayerProfile(ctx.user.id);
     if (!profile) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "無法取得玩家資料" });
-    const [recentJourneys, achievements, mission, todayJourneys] = await Promise.all([
+    const [recentJourneys, achievements, mission, todayMetrics] = await Promise.all([
       getRecentJourneys(ctx.user.id),
       getUnlockedAchievements(ctx.user.id),
       getOrCreateDailyMission(ctx.user.id, input.activityDate),
-      getUserJourneysForDate(ctx.user.id, input.activityDate),
+      getDailyJourneyMetrics(ctx.user.id, input.activityDate),
     ]);
     if (!mission) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "無法建立每日任務" });
 
@@ -88,7 +87,7 @@ export const trackerRouter = router({
       profile,
       level: getLevelProgress(profile.totalXp),
       achievements,
-      mission: { ...mission, progress: getDayProgress(mission, todayJourneys) },
+      mission: { ...mission, progress: getDayProgress(mission, todayMetrics) },
       speedChallenge: getSpeedChallenge({
         highestSpeedKmhX100: profile.highestSpeedKmhX100,
         achievements,
@@ -157,24 +156,24 @@ export const trackerRouter = router({
     const mission = await getOrCreateDailyMission(ctx.user.id, input.activityDate);
     if (!profile || !mission) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "無法更新玩家進度" });
 
-    const [activityDates, achievements, todayJourneys, allJourneys] = await Promise.all([
-      getUserActivityDates(ctx.user.id),
+    const [activityDates, achievements, todayMetrics, journeyCount] = await Promise.all([
+      getDistinctUserActivityDates(ctx.user.id),
       getUnlockedAchievements(ctx.user.id),
-      getUserJourneysForDate(ctx.user.id, input.activityDate),
-      getRecentJourneys(ctx.user.id, 5_000),
+      getDailyJourneyMetrics(ctx.user.id, input.activityDate),
+      getJourneyCountForAchievements(ctx.user.id),
     ]);
     const currentStreak = getDateStreak(activityDates);
     const totalDistanceMeters = profile.totalDistanceMeters + input.distanceMeters;
     const totalDurationSeconds = profile.totalDurationSeconds + input.durationSeconds;
     const highestSpeedKmhX100 = Math.max(profile.highestSpeedKmhX100, input.maxSpeedKmhX100);
     const newAchievementKeys = findNewAchievementKeys({
-      journeyCount: allJourneys.length,
+      journeyCount,
       totalDistanceMeters,
       currentStreak,
       highestSpeedKmhX100,
       unlockedKeys: achievements.map(achievement => achievement.achievementKey),
     });
-    const missionProgress = getDayProgress(mission, todayJourneys);
+    const missionProgress = getDayProgress(mission, todayMetrics);
     const justCompletedMission = !mission.completed && missionProgress.value >= mission.targetValue;
     const earnedXp =
       getJourneyXp(input.distanceMeters) +
