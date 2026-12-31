@@ -4,6 +4,7 @@ import mysql from "mysql2/promise";
 import type { Connection } from "mysql2/promise";
 import type { TrpcContext } from "./_core/context";
 import { getDateStreak } from "../shared/game.ts";
+import { assertIsolatedMySqlIdentity, readExpectedIsolatedMySqlIdentity } from "./testing/isolated-mysql-guard.ts";
 
 // Opt-in test socket for an isolated local server only. Never use a production DATABASE_URL.
 const socket = process.env.PULSETRAIL_QB_MYSQL_SOCKET;
@@ -17,8 +18,13 @@ const priorUrl = process.env.DATABASE_URL;
 
 describe.skipIf(!socket)("local MySQL journey aggregate + tRPC integration", () => {
   beforeAll(async () => {
-    if (!socket?.startsWith("/tmp/pulse-qb-") || priorUrl) throw new Error("Isolated test socket only; DATABASE_URL must be unset");
+    if (!socket || priorUrl) throw new Error("Isolated test socket only; DATABASE_URL must be unset");
+    const expected = await readExpectedIsolatedMySqlIdentity(socket);
     root = await mysql.createConnection({ user: "root", socketPath: socket });
+    const [metadata] = await root.query("SELECT @@server_uuid AS uuid, @@datadir AS datadir, @@socket AS socket, @@skip_networking AS skipNetworking");
+    const identity = (metadata as Array<{ uuid: unknown; datadir: unknown; socket: unknown; skipNetworking: unknown }>)[0];
+    if (!identity) throw new Error("Missing MySQL server identity");
+    assertIsolatedMySqlIdentity(expected, identity);
     await root.query(`CREATE DATABASE \`${database}\``);
     created = true;
     conn = await mysql.createConnection({ user: "root", socketPath: socket, database });
@@ -51,14 +57,23 @@ describe.skipIf(!socket)("local MySQL journey aggregate + tRPC integration", () 
   },60_000);
 
   afterAll(async () => {
-    if (db) {
-      const pool = (await db.getDb())?.$client;
-      if (pool) await new Promise<void>((resolve,reject) => pool.end(error => error ? reject(error) : resolve()));
+    const failures: unknown[] = [];
+    const cleanup = async (step: () => Promise<unknown>) => {
+      try { await step(); } catch (error) { failures.push(error); }
+    };
+    try {
+      if (db) await cleanup(async () => {
+        const pool = (await db.getDb())?.$client;
+        if (pool) await new Promise<void>((resolve,reject) => pool.end(error => error ? reject(error) : resolve()));
+      });
+      if (conn) await cleanup(() => conn!.end());
+      if (root && created) await cleanup(() => root!.query(`DROP DATABASE \`${database}\``));
+      if (root) await cleanup(() => root!.end());
+    } finally {
+      if (priorUrl === undefined) delete process.env.DATABASE_URL;
+      else process.env.DATABASE_URL = priorUrl;
     }
-    if (conn) await conn.end();
-    if (root) { if (created) await root.query(`DROP DATABASE \`${database}\``); await root.end(); }
-    if (priorUrl === undefined) delete process.env.DATABASE_URL;
-    else process.env.DATABASE_URL = priorUrl;
+    if (failures.length) throw new AggregateError(failures, "Isolated MySQL test cleanup failed");
   });
 
   it("actual MySQL preserves capped count, date streak, day stats and isolation on 5,200 journeys", async () => {
@@ -71,7 +86,9 @@ describe.skipIf(!socket)("local MySQL journey aggregate + tRPC integration", () 
       distanceMeters: dayRows.reduce((n,r)=>n+r.distanceMeters,0),
       maxSpeedKmhX100: Math.max(0,...dayRows.map(r=>r.maxSpeedKmhX100)),
     });
-    expect(getDateStreak(await db.getDistinctUserActivityDates(7))).toBe(getDateStreak(priorDates));
+    const distinctDates = await db.getDistinctUserActivityDates(7);
+    expect([...distinctDates].sort()).toEqual([...new Set(priorDates)].sort());
+    expect(getDateStreak(distinctDates)).toBe(getDateStreak(priorDates));
     expect(await db.getJourneyCountForAchievements(8)).toBe(1);
     expect(await db.getDailyJourneyMetrics(8,"2026-01-02")).toEqual({ distanceMeters:999999,maxSpeedKmhX100:9999 });
     expect(await db.getDailyJourneyMetrics(7,"2025-01-01")).toEqual({ distanceMeters:0,maxSpeedKmhX100:0 });
@@ -92,8 +109,16 @@ describe.skipIf(!socket)("local MySQL journey aggregate + tRPC integration", () 
     const before=await db.getDailyJourneyMetrics(8,"2026-01-02");
     const first=await caller.finishJourney(input);
     expect(first.earnedXp).toBeGreaterThan(0);
+    const persistedProgress = async () => {
+      const [profiles] = await conn!.query("SELECT totalXp,totalDistanceMeters,totalDurationSeconds,highestSpeedKmhX100,currentStreak,longestStreak,lastActiveDate FROM playerProfiles WHERE userId=?", [9]);
+      const [missions] = await conn!.query("SELECT missionDate,completed,completedAt FROM dailyMissions WHERE userId=? ORDER BY missionDate", [9]);
+      const [achievements] = await conn!.query("SELECT achievementKey,unlockedAt FROM unlockedAchievements WHERE userId=? ORDER BY achievementKey", [9]);
+      return { profiles, missions, achievements };
+    };
+    const progressBeforeReplay = await persistedProgress();
     const second=await caller.finishJourney(input);
     expect(second.earnedXp).toBe(0);
+    expect(await persistedProgress()).toEqual(progressBeforeReplay);
     const history=await caller.history();
     expect(history).toHaveLength(1);
     expect(JSON.parse(history[0].rawPathJson)).toEqual(input.rawPath);

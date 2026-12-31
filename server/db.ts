@@ -151,14 +151,14 @@ export async function getUserActivityDates(userId: number): Promise<string[]> {
 /** Dedicated aggregate readers preserve the full retrieval helpers used by history/maps. */
 export async function getJourneyCountForAchievements(userId: number): Promise<number> {
   const db = await getDb();
-  if (!db) return 0;
+  if (!db) throw new Error("Journey statistics database unavailable");
   const [row] = await buildJourneyCountQuery(db, userId);
   return decodeJourneyCount(row?.value);
 }
 
 export async function getDailyJourneyMetrics(userId: number, activityDate: string): Promise<DailyJourneyMetrics> {
   const db = await getDb();
-  if (!db) return { distanceMeters: 0, maxSpeedKmhX100: 0 };
+  if (!db) throw new Error("Journey statistics database unavailable");
   const [row] = await buildDailyJourneyMetricsQuery(db, userId, activityDate);
   if (!row) throw new Error("Daily journey metrics query returned no aggregate row");
   return decodeDailyJourneyMetrics(row);
@@ -166,7 +166,7 @@ export async function getDailyJourneyMetrics(userId: number, activityDate: strin
 
 export async function getDistinctUserActivityDates(userId: number): Promise<string[]> {
   const db = await getDb();
-  if (!db) return [];
+  if (!db) throw new Error("Journey statistics database unavailable");
   const rows = await buildDistinctActivityDatesQuery(db, userId);
   return rows.map(row => row.activityDate);
 }
