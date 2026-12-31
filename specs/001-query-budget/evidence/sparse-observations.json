@@ -1,0 +1,188 @@
+{
+  "sqlite": "3.55.0",
+  "cases": [
+    {
+      "shape": "dense20",
+      "heavy": {
+        "user_rows": 5200,
+        "old_returned": [
+          5200,
+          20,
+          5000
+        ],
+        "new_returned": [
+          260,
+          1,
+          1
+        ],
+        "old_json_bytes": [
+          78001,
+          121070,
+          30326971
+        ],
+        "new_json_bytes": [
+          3901,
+          14,
+          8
+        ],
+        "dates": 260,
+        "count": 5000,
+        "distance": 13900,
+        "speed": 1900,
+        "streak": 260,
+        "same": true
+      },
+      "tiny": {
+        "user_rows": 1,
+        "old_returned": [
+          1,
+          1,
+          1
+        ],
+        "new_returned": [
+          1,
+          1,
+          1
+        ],
+        "old_json_bytes": [
+          16,
+          4064,
+          4064
+        ],
+        "new_json_bytes": [
+          16,
+          15,
+          5
+        ],
+        "dates": 1,
+        "count": 1,
+        "distance": 999999,
+        "speed": 9999,
+        "streak": 1,
+        "same": true
+      }
+    },
+    {
+      "shape": "sparse1",
+      "heavy": {
+        "user_rows": 5200,
+        "old_returned": [
+          5200,
+          1,
+          5000
+        ],
+        "new_returned": [
+          5200,
+          1,
+          1
+        ],
+        "old_json_bytes": [
+          78001,
+          8041,
+          30326971
+        ],
+        "new_json_bytes": [
+          78001,
+          7,
+          8
+        ],
+        "dates": 5200,
+        "count": 5000,
+        "distance": 0,
+        "speed": 0,
+        "streak": 5200,
+        "same": true
+      },
+      "tiny": {
+        "user_rows": 1,
+        "old_returned": [
+          1,
+          1,
+          1
+        ],
+        "new_returned": [
+          1,
+          1,
+          1
+        ],
+        "old_json_bytes": [
+          16,
+          4064,
+          4064
+        ],
+        "new_json_bytes": [
+          16,
+          15,
+          5
+        ],
+        "dates": 1,
+        "count": 1,
+        "distance": 999999,
+        "speed": 9999,
+        "streak": 1,
+        "same": true
+      }
+    },
+    {
+      "shape": "hotday",
+      "heavy": {
+        "user_rows": 5200,
+        "old_returned": [
+          5200,
+          5200,
+          5000
+        ],
+        "new_returned": [
+          1,
+          1,
+          1
+        ],
+        "old_json_bytes": [
+          78001,
+          31538657,
+          30326971
+        ],
+        "new_json_bytes": [
+          16,
+          16,
+          8
+        ],
+        "dates": 1,
+        "count": 5000,
+        "distance": 4158500,
+        "speed": 2900,
+        "streak": 1,
+        "same": true
+      },
+      "tiny": {
+        "user_rows": 1,
+        "old_returned": [
+          1,
+          1,
+          1
+        ],
+        "new_returned": [
+          1,
+          1,
+          1
+        ],
+        "old_json_bytes": [
+          16,
+          4064,
+          4064
+        ],
+        "new_json_bytes": [
+          16,
+          15,
+          5
+        ],
+        "dates": 1,
+        "count": 1,
+        "distance": 999999,
+        "speed": 9999,
+        "streak": 1,
+        "same": true
+      }
+    }
+  ]
+}
