@@ -1,0 +1,3 @@
+# Post-review red: unavailable database must not be represented as empty
+
+Exact candidate 2f14234f9101925b3b07a4727e71f2fc0cc17fd2 after two independent fixed-head scoped reviews; both identify inherited no-DB fallback as inconsistent with candidate FR-005. With DATABASE_URL unset and no client, run the 3 new direct helper tests. Actual 3 fail / 0 pass (zero or empty returned instead of unavailable error). Raw log SHA256 f7cc1f266adc17dba0629b257eb1c8a0227b00bbb019e1251a30a055c20ed13b. Test blob 916fb4efe22a0805fa275e994a503ff779a1fa1a. No DB/socket connection involved. Legacy readers not changed by the planned fix.
